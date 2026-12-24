@@ -1,41 +1,78 @@
-<!doctype>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NetBoost OS</title>
-    <link rel="stylesheet" href="/styles.css" />
-  </head>
-  <body>
-    <main class="dashboard">
-      <header>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetBoost OS | Network Dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+
+<main class="dashboard">
+
+    <header>
         <div>
-          <p class="eyebrow">SYSTEM MONITOR</p>
-          <h1>Network Overview</h1>
-</div>
-        <span id="status" class="status">Connecting...</span>
-      </header>
+            <p class="eyebrow">NETBOOST OS</p>
+            <h1>Network Overview</h1>
+            <p>Real-time network health monitoring</p>
+        </div>
 
-      <section class="summary-grid" aria-label="Network summary">
-        <article class="card">
-          <p>Interfaces</p>
-          <strong id="interface-count">--</strong>
-        </article>
-        <article class="card">
-          <p>Data Received</p>
-          <strong id="bytes-received">--</strong>
-        </article>
-        <article class="card">
-          <p>Data Sent</p>
-          <strong id="bytes-sent">--</strong>
-        </article>
-      </section>
+        <span id="status" class="status">
+            Connecting...
+        </span>
+    </header>
 
-      <section class="interfaces">
-        <h2>Interfaces</h2>
-        <div id="interface-list" class="interface-list"></div>
-      </section>
-    </main>
-    <script src="/app.js"></script>
-  </body>
+    <section class="summary-grid">
+
+        <article class="card">
+            <p>Router Status</p>
+            <strong id="router-status">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Internet Status</p>
+            <strong id="internet-status">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Router IP</p>
+            <strong id="router-ip">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Router Latency</p>
+            <strong id="router-latency">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Internet Latency</p>
+            <strong id="internet-latency">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Download Speed</p>
+            <strong id="download-speed">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Upload Speed</p>
+            <strong id="upload-speed">--</strong>
+        </article>
+
+    </section>
+
+    <section class="interfaces">
+        <h2>Network Intelligence</h2>
+
+        <div id="recommendations" class="interface-list">
+            Analyzing network performance...
+        </div>
+    </section>
+
+</main>
+
+<script src="/app.js"></script>
+
+</body>
 </html>

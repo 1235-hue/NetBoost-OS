@@ -1,62 +1,176 @@
-async function refreshNetwork() {
-  const status = document.querySelector("#status");
+const API_BASE = "";
 
-  try {
-    const response = await fetch("/api/network");
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+function updateElement(id, value) {
+    const element = document.getElementById(id);
 
-    const data = await response.json();
-    const totalReceived = data.interfaces.reduce(
-      (sum, item) => sum + item.bytes_received,
-      0,
-    );
-    const totalSent = data.interfaces.reduce(
-      (sum, item) => sum + item.bytes_sent,
-      0,
-    );
-
-    document.querySelector("#interface-count").textContent =
-      data.interface_count;
-    document.querySelector("#bytes-received").textContent =
-      formatBytes(totalReceived);
-    document.querySelector("#bytes-sent").textContent = formatBytes(totalSent);
-
-    document.querySelector("#interface-list").innerHTML = data.interfaces
-      .map(
-        (item) => `
-          <article class="interface">
-            <span class="interface-name">${escapeHtml(item.name)}</span>
-            <span class="interface-stat">Downloaded<strong>${item.bytes_received_human}</strong></span>
-            <span class="interface-stat">Uploaded<strong>${item.bytes_sent_human}</strong></span>
-          </article>
-        `,
-      )
-      .join("");
-
-    status.textContent = "Online";
-    status.className = "status online";
-  } catch (error) {
-    status.textContent = "Offline";
-    status.className = "status";
-  }
-}
-
-function formatBytes(value) {
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let amount = value;
-  for (const unit of units) {
-    if (amount < 1024 || unit === units.at(-1)) {
-      return `${amount.toFixed(1)} ${unit}`;
+    if (element) {
+        element.textContent = value;
     }
-    amount /= 1024;
-  }
 }
 
-function escapeHtml(value) {
-  const element = document.createElement("span");
-  element.textContent = value;
-  return element.innerHTML;
+function formatLatency(value) {
+    if (value === null || value === undefined) {
+        return "--";
+    }
+
+    return `${value} ms`;
 }
 
-refreshNetwork();
-setInterval(refreshNetwork, 5000);
+async function loadNetworkData() {
+    try {
+        const response = await fetch(`${API_BASE}/api/network`);
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        const router = data.router || {};
+        const internet = data.internet || {};
+
+        updateElement(
+            "router-status",
+            router.status || "Unknown"
+        );
+
+        updateElement(
+            "internet-status",
+            internet.status || "Unknown"
+        );
+
+        updateElement(
+            "router-ip",
+            data.router_ip || "--"
+        );
+
+        updateElement(
+            "router-latency",
+            formatLatency(router.latency_ms)
+        );
+
+        updateElement(
+            "internet-latency",
+            formatLatency(internet.latency_ms)
+        );
+
+        if (
+            router.status === "online" &&
+            internet.status === "online"
+        ) {
+            updateElement("status", "Connected");
+        } else {
+            updateElement("status", "Connection issue");
+        }
+
+        generateRecommendations(data);
+
+    } catch (error) {
+        console.error("Network API error:", error);
+
+        updateElement("status", "API unavailable");
+        updateElement(
+            "recommendations",
+            "Unable to retrieve network diagnostics."
+        );
+    }
+}
+
+async function loadSpeedResults() {
+    try {
+        const response = await fetch(`${API_BASE}/api/speed`);
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        const results = Array.isArray(data.results)
+            ? data.results
+            : [];
+
+        if (results.length === 0) {
+            updateElement("download-speed", "No test");
+            updateElement("upload-speed", "No test");
+            return;
+        }
+
+        const latest = results[results.length - 1];
+
+        updateElement(
+            "download-speed",
+            `${latest.download_mbps} Mbps`
+        );
+
+        updateElement(
+            "upload-speed",
+            `${latest.upload_mbps} Mbps`
+        );
+
+    } catch (error) {
+        console.error("Speed API error:", error);
+
+        updateElement("download-speed", "Unavailable");
+        updateElement("upload-speed", "Unavailable");
+    }
+}
+
+function generateRecommendations(data) {
+    const recommendations = [];
+
+    const router = data.router || {};
+    const internet = data.internet || {};
+
+    if (router.status !== "online") {
+        recommendations.push(
+            "Router did not respond. Check Wi-Fi connectivity or router availability."
+        );
+    }
+
+    if (internet.status !== "online") {
+        recommendations.push(
+            "Internet connectivity check failed. Investigate the ISP connection."
+        );
+    }
+
+    if (
+        typeof router.latency_ms === "number" &&
+        router.latency_ms > 50
+    ) {
+        recommendations.push(
+            "Elevated router ping latency detected. Monitor for congestion or wireless interference."
+        );
+    }
+
+    if (
+        typeof internet.latency_ms === "number" &&
+        internet.latency_ms > 100
+    ) {
+        recommendations.push(
+            "High internet latency detected. Compare wired and wireless performance."
+        );
+    }
+
+    if (recommendations.length === 0) {
+        recommendations.push(
+            "No obvious connectivity problems detected."
+        );
+    }
+
+    updateElement(
+        "recommendations",
+        recommendations.join("\n")
+    );
+}
+
+async function refreshDashboard() {
+    await Promise.all([
+        loadNetworkData(),
+        loadSpeedResults()
+    ]);
+}
+
+refreshDashboard();
+
+setInterval(refreshDashboard, 10000);
