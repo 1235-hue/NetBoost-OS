@@ -174,3 +174,92 @@ async function refreshDashboard() {
 refreshDashboard();
 
 setInterval(refreshDashboard, 10000);
+
+async function loadWifiIntelligence() {
+    try {
+        const response = await fetch("/api/wifi");
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const wifi = await response.json();
+
+        if (wifi.status !== "connected") {
+            updateElement("wifi-ssid", "Disconnected");
+            updateElement("wifi-signal", "--");
+            updateElement("wifi-quality", "Unavailable");
+            updateElement("wifi-channel", "--");
+            updateElement("wifi-receive", "--");
+            updateElement("wifi-transmit", "--");
+            updateElement(
+                "wifi-recommendations",
+                wifi.message || "No Wi-Fi connection detected."
+            );
+
+            document.getElementById("wifi-progress").value = 0;
+            return;
+        }
+
+        updateElement(
+            "wifi-ssid",
+            wifi.ssid || "Unknown"
+        );
+
+        updateElement(
+            "wifi-signal",
+            wifi.signal == null ? "--" : `${wifi.signal}%`
+        );
+
+        updateElement(
+            "wifi-quality",
+            wifi.quality || "Unknown"
+        );
+
+        updateElement(
+            "wifi-channel",
+            wifi.channel ?? "--"
+        );
+
+        updateElement(
+            "wifi-receive",
+            wifi.receive_rate == null
+                ? "--"
+                : `${wifi.receive_rate} Mbps`
+        );
+
+        updateElement(
+            "wifi-transmit",
+            wifi.transmit_rate == null
+                ? "--"
+                : `${wifi.transmit_rate} Mbps`
+        );
+
+        document.getElementById("wifi-progress").value =
+            Math.max(0, Math.min(100, wifi.signal ?? 0));
+
+        const recommendations = Array.isArray(
+            wifi.recommendations
+        )
+            ? wifi.recommendations
+            : [];
+
+        updateElement(
+            "wifi-recommendations",
+            recommendations.join("\n") ||
+            "No recommendations available."
+        );
+
+    } catch (error) {
+        console.error("Wi-Fi monitoring error:", error);
+
+        updateElement(
+            "wifi-recommendations",
+            "Unable to retrieve Wi-Fi measurements."
+        );
+    }
+}
+
+loadWifiIntelligence();
+
+setInterval(loadWifiIntelligence, 10000);

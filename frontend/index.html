@@ -72,6 +72,63 @@
 
 </main>
 
+<section class="interfaces">
+
+    <h2>Live Wi-Fi Intelligence</h2>
+
+    <div class="summary-grid">
+
+        <article class="card">
+            <p>Connected Network</p>
+            <strong id="wifi-ssid">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Signal Strength</p>
+            <strong id="wifi-signal">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Signal Quality</p>
+            <strong id="wifi-quality">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Wi-Fi Channel</p>
+            <strong id="wifi-channel">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Receive Link Rate</p>
+            <strong id="wifi-receive">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Transmit Link Rate</p>
+            <strong id="wifi-transmit">--</strong>
+        </article>
+
+    </div>
+
+    <h3>Signal Indicator</h3>
+
+    <progress
+        id="wifi-progress"
+        value="0"
+        max="100"
+        style="width:100%; height:25px;">
+    </progress>
+
+    <h3>Wi-Fi Recommendations</h3>
+
+    <div
+        id="wifi-recommendations"
+        class="interface-list">
+        Analyzing Wi-Fi...
+    </div>
+
+</section>
+
 <script src="/app.js"></script>
 
 </body>

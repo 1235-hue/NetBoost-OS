@@ -1,0 +1,138 @@
+import json
+from pathlib import Path
+
+from flask import Flask, jsonify, send_from_directory
+
+from network_monitor import NetworkMonitor
+from router_detector import RouterDetector
+from network_intelligence import NetworkIntelligence
+
+
+app = Flask(__name__)
+
+ROOT = Path(__file__).resolve().parent.parent
+FRONTEND = ROOT / "frontend"
+LOGS = ROOT / "logs"
+
+
+# FRONTEND
+
+@app.route("/")
+def home():
+    return send_from_directory(FRONTEND, "index.html")
+
+
+@app.route("/<path:filename>")
+def static_files(filename):
+    return send_from_directory(FRONTEND, filename)
+
+
+# NETWORK HEALTH
+
+@app.route("/api/network")
+def network_status():
+    detected = RouterDetector.detect()
+
+    router_ip = (
+        detected.get("router_ip")
+        if detected else "192.168.1.1"
+    )
+
+    monitor = NetworkMonitor(router_ip)
+
+    return jsonify(monitor.get_network_health())
+
+
+# SPEED TEST HISTORY
+
+@app.route("/api/speed")
+def speed_results():
+    file = LOGS / "speed_results.json"
+
+    if not file.exists():
+        return jsonify({
+            "status": "no_results",
+            "results": []
+        })
+
+    try:
+        with open(file, encoding="utf-8") as f:
+            history = json.load(f)
+
+        if not isinstance(history, list):
+            history = []
+
+        return jsonify({
+            "status": "success",
+            "results": history[-20:]
+        })
+
+    except (OSError, json.JSONDecodeError):
+        return jsonify({
+            "status": "error",
+            "results": []
+        }), 500
+
+
+# APPLICATION HEALTH
+
+@app.route("/api/health")
+def health():
+    return jsonify({
+        "status": "running",
+        "application": "NetBoost OS"
+    })
+
+
+# WI-FI INTELLIGENCE
+
+@app.route("/api/wifi")
+def wifi_status():
+    try:
+        monitor = NetworkIntelligence()
+
+        wifi = monitor.get_wifi_details()
+
+        if wifi is None:
+            return jsonify({
+                "status": "disconnected",
+                "message": "No active Wi-Fi connection detected"
+            })
+
+        signal = wifi.get("signal")
+
+        quality = monitor.analyze_signal(signal)
+
+        recommendations = monitor.generate_recommendations(
+            wifi,
+            None
+        )
+
+        return jsonify({
+            "status": "connected",
+            "ssid": wifi.get("ssid"),
+            "signal": signal,
+            "quality": quality,
+            "channel": wifi.get("channel"),
+            "receive_rate": wifi.get("receive_rate"),
+            "transmit_rate": wifi.get("transmit_rate"),
+            "recommendations": recommendations
+        })
+
+    except Exception:
+        app.logger.exception("Wi-Fi monitoring failed")
+
+        return jsonify({
+            "status": "error",
+            "message": "Wi-Fi monitoring failed"
+        }), 500
+
+
+# START SERVER
+
+if __name__ == "__main__":
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )
