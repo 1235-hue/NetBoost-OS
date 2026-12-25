@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import csv
 
 from flask import Flask, jsonify, send_from_directory
 
@@ -181,6 +182,89 @@ def smart_diagnostics():
         }), 500
 
 
+@app.route("/api/day-night")
+def day_night_analytics():
+
+    file = LOGS / "day_night_performance.csv"
+
+    if not file.exists():
+        return jsonify({
+            "status": "no_data",
+            "day": None,
+            "night": None,
+            "message": "No monitoring data available yet."
+        })
+
+    groups = {
+        "DAY": [],
+        "NIGHT": []
+    }
+
+    try:
+        with open(file, encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+
+            for row in reader:
+                period = row.get("period")
+
+                if period in groups:
+                    groups[period].append(row)
+
+        def average(rows, field):
+            values = []
+
+            for row in rows:
+                value = row.get(field)
+
+                if value:
+                    try:
+                        values.append(float(value))
+                    except ValueError:
+                        continue
+
+            if not values:
+                return None
+
+            return round(
+                sum(values) / len(values),
+                2
+            )
+
+        def summarize(rows):
+            return {
+                "samples": len(rows),
+                "average_signal": average(
+                    rows, "signal_percent"
+                ),
+                "average_receive": average(
+                    rows, "receive_mbps"
+                ),
+                "average_transmit": average(
+                    rows, "transmit_mbps"
+                ),
+                "average_latency": average(
+                    rows, "latency_ms"
+                )
+            }
+
+        day = summarize(groups["DAY"])
+        night = summarize(groups["NIGHT"])
+
+        return jsonify({
+            "status": "success",
+            "day": day,
+            "night": night
+        })
+
+    except (OSError, csv.Error):
+        app.logger.exception("Day/night analytics failed")
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to read monitoring history."
+        }), 500
+
+        
 # START SERVER
 
 if __name__ == "__main__":

@@ -487,3 +487,105 @@ async function loadSmartDiagnostics() {
 loadSmartDiagnostics();
 
 setInterval(loadSmartDiagnostics, 30000);
+
+async function loadDayNightAnalytics() {
+    try {
+        const response = await fetch("/api/day-night");
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (data.status !== "success") {
+            updateElement(
+                "day-night-comparison",
+                data.message || "No monitoring data available."
+            );
+            return;
+        }
+
+        const day = data.day || {};
+        const night = data.night || {};
+
+        function format(value, unit) {
+            return value == null
+                ? "--"
+                : `${value} ${unit}`;
+        }
+
+        updateElement(
+            "day-signal",
+            format(day.average_signal, "%")
+        );
+
+        updateElement(
+            "night-signal",
+            format(night.average_signal, "%")
+        );
+
+        updateElement(
+            "day-receive",
+            format(day.average_receive, "Mbps")
+        );
+
+        updateElement(
+            "night-receive",
+            format(night.average_receive, "Mbps")
+        );
+
+        updateElement(
+            "day-latency",
+            format(day.average_latency, "ms")
+        );
+
+        updateElement(
+            "night-latency",
+            format(night.average_latency, "ms")
+        );
+
+        let comparison = "";
+
+        if (
+            day.average_signal != null &&
+            night.average_signal != null
+        ) {
+            const difference =
+                night.average_signal - day.average_signal;
+
+            if (difference > 5) {
+                comparison =
+                    "Nighttime Wi-Fi signal is stronger on average.";
+            } else if (difference < -5) {
+                comparison =
+                    "Daytime Wi-Fi signal is stronger on average.";
+            } else {
+                comparison =
+                    "Daytime and nighttime signal levels are similar.";
+            }
+        } else {
+            comparison =
+                "Collect measurements during both periods for comparison.";
+        }
+
+        updateElement(
+            "day-night-comparison",
+            comparison +
+            ` Day samples: ${day.samples ?? 0}.` +
+            ` Night samples: ${night.samples ?? 0}.`
+        );
+
+    } catch (error) {
+        console.error("Day/night analytics error:", error);
+
+        updateElement(
+            "day-night-comparison",
+            "Unable to retrieve day/night analytics."
+        );
+    }
+}
+
+loadDayNightAnalytics();
+
+setInterval(loadDayNightAnalytics, 60000);
