@@ -1,3 +1,16 @@
 :root {
   color-scheme: dark;
   font-family: I
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+#analytics-status {
+    margin-top: 20px;
+    font-size: 14px;
+    color: #94a3b8;
+}

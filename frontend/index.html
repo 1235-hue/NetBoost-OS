@@ -74,6 +74,38 @@
 
 <section class="interfaces">
 
+    <h2>Smart Network Diagnosis</h2>
+
+    <div class="summary-grid">
+
+        <article class="card">
+            <p>Network Health Score</p>
+            <strong id="health-score">--</strong>
+        </article>
+
+        <article class="card">
+            <p>Network Quality</p>
+            <strong id="health-quality">Analyzing...</strong>
+        </article>
+
+    </div>
+
+    <h3>Detected Problems</h3>
+
+    <div id="detected-problems" class="interface-list">
+        Analyzing network...
+    </div>
+
+    <h3>Recommended Improvements</h3>
+
+    <div id="smart-recommendations" class="interface-list">
+        Generating recommendations...
+    </div>
+
+</section>
+
+<section class="interfaces">
+
     <h2>Live Wi-Fi Intelligence</h2>
 
     <div class="summary-grid">
@@ -127,6 +159,30 @@
         Analyzing Wi-Fi...
     </div>
 
+</section>
+<section class="interfaces">
+    <h2>Live Network Performance</h2>
+
+    <div class="summary-grid">
+
+        <article class="card">
+            <h3>Wi-Fi Signal Strength</h3>
+            <canvas id="signal-chart" width="500" height="220"></canvas>
+        </article>
+
+        <article class="card">
+            <h3>Router Latency</h3>
+            <canvas id="router-chart" width="500" height="220"></canvas>
+        </article>
+
+        <article class="card">
+            <h3>Internet Latency</h3>
+            <canvas id="internet-chart" width="500" height="220"></canvas>
+        </article>
+
+    </div>
+
+    <p id="analytics-status">Collecting performance measurements...</p>
 </section>
 
 <script src="/app.js"></script>

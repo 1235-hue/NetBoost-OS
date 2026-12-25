@@ -263,3 +263,227 @@ async function loadWifiIntelligence() {
 loadWifiIntelligence();
 
 setInterval(loadWifiIntelligence, 10000);
+
+// =============================================
+// NETBOOST OS - LIVE PERFORMANCE ANALYTICS
+// =============================================
+
+const MAX_POINTS = 30;
+
+const performanceHistory = {
+    signal: [],
+    router: [],
+    internet: []
+};
+
+function addMeasurement(type, value) {
+    const history = performanceHistory[type];
+
+    if (value === null || value === undefined) {
+        history.push(null);
+    } else {
+        history.push(Number(value));
+    }
+
+    if (history.length > MAX_POINTS) {
+        history.shift();
+    }
+}
+
+function drawChart(canvasId, values, color, maxValue = null) {
+    const canvas = document.getElementById(canvasId);
+
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+
+    const width = canvas.width;
+    const height = canvas.height;
+
+    ctx.clearRect(0, 0, width, height);
+
+    const padding = 35;
+
+    const validValues = values.filter(
+        value => value !== null && Number.isFinite(value)
+    );
+
+    const maximum = maxValue ||
+        Math.max(100, ...validValues);
+
+    // Background grid
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i <= 4; i++) {
+        const y = padding +
+            (i * (height - padding * 2) / 4);
+
+        ctx.beginPath();
+        ctx.moveTo(padding, y);
+        ctx.lineTo(width - padding, y);
+        ctx.stroke();
+    }
+
+    // Chart line
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+
+    let drawing = false;
+
+    values.forEach((value, index) => {
+        if (value === null || !Number.isFinite(value)) {
+            drawing = false;
+            return;
+        }
+
+        const x = padding +
+            (index / Math.max(MAX_POINTS - 1, 1)) *
+            (width - padding * 2);
+
+        const y = height - padding -
+            (Math.min(value, maximum) / maximum) *
+            (height - padding * 2);
+
+        if (!drawing) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            drawing = true;
+        } else {
+            ctx.lineTo(x, y);
+        }
+
+        ctx.stroke();
+    });
+}
+
+async function updatePerformanceCharts() {
+    try {
+        const [wifiResponse, networkResponse] = await Promise.all([
+            fetch("/api/wifi"),
+            fetch("/api/network")
+        ]);
+
+        if (!wifiResponse.ok || !networkResponse.ok) {
+            throw new Error("Performance API unavailable");
+        }
+
+        const wifi = await wifiResponse.json();
+        const network = await networkResponse.json();
+
+        addMeasurement(
+            "signal",
+            wifi.status === "connected" ? wifi.signal : null
+        );
+
+        addMeasurement(
+            "router",
+            network.router?.latency_ms
+        );
+
+        addMeasurement(
+            "internet",
+            network.internet?.latency_ms
+        );
+
+        drawChart(
+            "signal-chart",
+            performanceHistory.signal,
+            "#22c55e",
+            100
+        );
+
+        drawChart(
+            "router-chart",
+            performanceHistory.router,
+            "#38bdf8"
+        );
+
+        drawChart(
+            "internet-chart",
+            performanceHistory.internet,
+            "#f59e0b"
+        );
+
+        const status = document.getElementById("analytics-status");
+
+        if (status) {
+            status.textContent =
+                `Monitoring active. ${performanceHistory.signal.length} samples collected.`;
+        }
+
+    } catch (error) {
+        console.error("Analytics error:", error);
+
+        const status = document.getElementById("analytics-status");
+
+        if (status) {
+            status.textContent = "Unable to retrieve performance data.";
+        }
+    }
+}
+
+updatePerformanceCharts();
+
+setInterval(updatePerformanceCharts, 10000);
+
+async function loadSmartDiagnostics() {
+    try {
+        const response = await fetch("/api/diagnostics");
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        updateElement(
+            "health-score",
+            `${data.score}/100`
+        );
+
+        updateElement(
+            "health-quality",
+            data.quality
+        );
+
+        const problems = Array.isArray(data.problems)
+            ? data.problems
+            : [];
+
+        updateElement(
+            "detected-problems",
+            problems.length
+                ? problems.join("\n")
+                : "No major problems detected."
+        );
+
+        const recommendations = Array.isArray(
+            data.recommendations
+        )
+            ? data.recommendations
+            : [];
+
+        updateElement(
+            "smart-recommendations",
+            recommendations.join("\n")
+        );
+
+    } catch (error) {
+        console.error("Diagnostics error:", error);
+
+        updateElement(
+            "health-quality",
+            "Unavailable"
+        );
+
+        updateElement(
+            "smart-recommendations",
+            "Unable to retrieve network diagnosis."
+        );
+    }
+}
+
+loadSmartDiagnostics();
+
+setInterval(loadSmartDiagnostics, 30000);

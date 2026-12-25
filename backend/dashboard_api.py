@@ -6,7 +6,7 @@ from flask import Flask, jsonify, send_from_directory
 from network_monitor import NetworkMonitor
 from router_detector import RouterDetector
 from network_intelligence import NetworkIntelligence
-
+from smart_diagnostics import SmartDiagnostics
 
 app = Flask(__name__)
 
@@ -125,6 +125,59 @@ def wifi_status():
         return jsonify({
             "status": "error",
             "message": "Wi-Fi monitoring failed"
+        }), 500
+
+@app.route("/api/diagnostics")
+def smart_diagnostics():
+
+    try:
+        detected = RouterDetector.detect()
+
+        router_ip = (
+            detected.get("router_ip")
+            if detected else "192.168.1.1"
+        )
+
+        network = NetworkMonitor(
+            router_ip
+        ).get_network_health()
+
+        wifi_monitor = NetworkIntelligence()
+
+        wifi = wifi_monitor.get_wifi_details() or {}
+
+        speed_file = LOGS / "speed_results.json"
+
+        speed = None
+
+        if speed_file.exists():
+            try:
+                with open(
+                    speed_file,
+                    encoding="utf-8"
+                ) as file:
+                    history = json.load(file)
+
+                if isinstance(history, list) and history:
+                    speed = history[-1]
+
+            except (OSError, json.JSONDecodeError):
+                pass
+
+        diagnosis = SmartDiagnostics.analyze(
+            network,
+            wifi,
+            speed
+        )
+
+        return jsonify(diagnosis)
+
+    except Exception:
+        app.logger.exception("Smart diagnosis failed")
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to analyze network"
         }), 500
 
 
