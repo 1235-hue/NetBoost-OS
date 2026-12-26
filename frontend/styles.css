@@ -14,3 +14,43 @@
     font-size: 14px;
     color: #94a3b8;
 }
+/* ==========================================
+   WIFI BAND INTELLIGENCE
+========================================== */
+
+.band-intelligence {
+    margin-top: 30px;
+}
+
+.band-intelligence .section-header {
+    margin-bottom: 20px;
+}
+
+.band-intelligence .section-header h2 {
+    margin-bottom: 8px;
+}
+
+.band-intelligence .section-header p {
+    opacity: 0.8;
+}
+
+.band-details {
+    margin-top: 20px;
+}
+
+.band-details h3 {
+    margin-bottom: 15px;
+}
+
+.band-details p {
+    margin-bottom: 20px;
+}
+
+.band-details strong {
+    overflow-wrap: anywhere;
+}
+
+#band-analysis {
+    white-space: pre-line;
+    line-height: 1.8;
+}

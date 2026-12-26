@@ -589,3 +589,159 @@ async function loadDayNightAnalytics() {
 loadDayNightAnalytics();
 
 setInterval(loadDayNightAnalytics, 60000);
+
+// ==================================================
+// NETBOOST OS - WIFI BAND INTELLIGENCE
+// ==================================================
+
+async function loadBandIntelligence() {
+    try {
+        const response = await fetch(
+            "/api/band-intelligence"
+        );
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (data.status !== "connected") {
+            updateElement("current-band", "Disconnected");
+            updateElement("band-channel", "--");
+            updateElement("band-ssid", "--");
+            updateElement("band-signal", "--");
+            updateElement("band-receive", "--");
+            updateElement("band-transmit", "--");
+            updateElement("band-bssid", "--");
+            updateElement("band-switching", "--");
+            updateElement("access-point-switching", "--");
+
+            updateElement(
+                "band-analysis",
+                "No active Wi-Fi connection detected."
+            );
+
+            return;
+        }
+
+        const connection = data.connection || {};
+
+        updateElement(
+            "current-band",
+            connection.band || "Unknown"
+        );
+
+        updateElement(
+            "band-channel",
+            connection.channel ?? "--"
+        );
+
+        updateElement(
+            "band-ssid",
+            connection.ssid || "Unknown"
+        );
+
+        updateElement(
+            "band-signal",
+            connection.signal == null
+                ? "--"
+                : `${connection.signal}%`
+        );
+
+        updateElement(
+            "band-receive",
+            connection.receive_mbps == null
+                ? "--"
+                : `${connection.receive_mbps} Mbps`
+        );
+
+        updateElement(
+            "band-transmit",
+            connection.transmit_mbps == null
+                ? "--"
+                : `${connection.transmit_mbps} Mbps`
+        );
+
+        updateElement(
+            "band-bssid",
+            connection.bssid || "Unavailable"
+        );
+
+        updateElement(
+            "band-switching",
+            data.band_changed
+                ? "Detected"
+                : "No change"
+        );
+
+        updateElement(
+            "access-point-switching",
+            data.access_point_changed
+                ? "Detected"
+                : "No change"
+        );
+
+        const messages = [];
+
+        if (data.band_changed) {
+            messages.push(
+                `Wi-Fi band changed from ${data.previous_band} ` +
+                `to ${connection.band}.`
+            );
+        }
+
+        if (data.access_point_changed) {
+            messages.push(
+                "Your laptop switched to another access point."
+            );
+        }
+
+        if (
+            connection.signal != null &&
+            connection.signal < 30
+        ) {
+            messages.push(
+                "Weak Wi-Fi signal detected. Consider moving " +
+                "closer to the access point or improving receiver placement."
+            );
+        }
+
+        if (
+            connection.receive_mbps != null &&
+            connection.receive_mbps < 20
+        ) {
+            messages.push(
+                "Low wireless link rate detected. " +
+                "Check signal strength and interference."
+            );
+        }
+
+        if (messages.length === 0) {
+            messages.push(
+                "No new wireless band changes or obvious " +
+                "signal problems detected."
+            );
+        }
+
+        updateElement(
+            "band-analysis",
+            messages.join("\n")
+        );
+
+    } catch (error) {
+        console.error(
+            "Wi-Fi Band Intelligence error:",
+            error
+        );
+
+        updateElement(
+            "band-analysis",
+            "Unable to retrieve Wi-Fi band information."
+        );
+    }
+}
+
+loadBandIntelligence();
+
+setInterval(loadBandIntelligence, 30000);
